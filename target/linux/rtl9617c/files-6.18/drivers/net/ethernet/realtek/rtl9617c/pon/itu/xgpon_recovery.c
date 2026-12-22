@@ -148,21 +148,19 @@ static int rtl_xgpon_mac_restore(const struct rtl_dq_io *io,
 		saved->puc.valid[i] = valid[i];
 	if (ret)
 		return ret;
+	/* OMCC slots 0..7 are session-scoped and reprogrammed on the
+	 * next Assign_ONU-ID / O5 activation; only restore business GEMs. */
 	for (unsigned int i = 8; i < 256; i++) {
 		unsigned int us = saved->upstream[i], ds = saved->downstream[i];
 
-		/* OMCC slots 0..7 are session-scoped and reprogrammed on the
-		 * next Assign_ONU-ID / O5 activation; only restore business GEMs. */
-		if (i >= 8) {
-			if (us & (1U << 16)) {
-				ret = rtl_xgpon_upstream_gem_set(io, i, us & 65535, 1,
-					(us >> 17) & 1, (us >> 18) & 1);
-				if (ret)
-					return ret;
-			}
-			if (ds & (1U << 17))
-				rtl_xgpon_downstream_gem_set(io, i, ds & 65535, 1, (ds >> 16) & 1);
+		if (us & (1U << 16)) {
+			ret = rtl_xgpon_upstream_gem_set(io, i, us & 65535, 1,
+				(us >> 17) & 1, (us >> 18) & 1);
+			if (ret)
+				return ret;
 		}
+		if (ds & (1U << 17))
+			rtl_xgpon_downstream_gem_set(io, i, ds & 65535, 1, (ds >> 16) & 1);
 		ret = rtl_xgtc_table_restore(io, 0x9020, 0x9028, i,
 			saved->pdc[i], pdc_mask, 2);
 		if (ret)
